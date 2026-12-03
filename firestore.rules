@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    // El alta de usuarios se realiza desde Firebase Authentication.
+    // Para producción, completar custom claims/roles desde un backend confiable.
+    match /{document=**} {
+      allow read, write: if signedIn();
+    }
+  }
+}

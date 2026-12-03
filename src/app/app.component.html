@@ -1,0 +1,922 @@
+
+<ion-app>
+  <ion-content>
+    @if (!logged) {
+      <div class="login-shell">
+        <div class="login-card">
+          <div class="brand-mark">AD</div>
+          <h1>Inventario Municipal</h1>
+          <p>Alcaldía Municipal de Diriamba</p>
+
+          <ion-item>
+            <ion-input
+              label="Correo electrónico"
+              labelPlacement="stacked"
+              type="email"
+              [(ngModel)]="email">
+            </ion-input>
+          </ion-item>
+
+          <ion-item>
+            <ion-input
+              label="Contraseña"
+              labelPlacement="stacked"
+              type="password"
+              [(ngModel)]="password">
+            </ion-input>
+          </ion-item>
+
+          <ion-button expand="block" (click)="login()">
+            Ingresar al sistema
+          </ion-button>
+
+          <small>Acceso exclusivo para personal autorizado</small>
+        </div>
+      </div>
+    } @else {
+      <div class="layout">
+        <aside class="sidebar">
+          <div class="brand">
+            <div class="brand-mark">AD</div>
+            <div>
+              <b>INVENTARIO</b>
+              <small>ALCALDÍA DE DIRIAMBA</small>
+            </div>
+          </div>
+
+          <div class="nav-label">MENÚ PRINCIPAL</div>
+
+          <button [class.active]="section==='dashboard'" (click)="go('dashboard')">
+            ▦ <span>Panel principal</span>
+          </button>
+
+          <button [class.active]="section==='equipos'" (click)="go('equipos')">
+            ▣ <span>Equipos</span>
+          </button>
+
+          <button [class.active]="section==='consumibles'" (click)="go('consumibles')">
+            ▤ <span>Consumibles</span>
+          </button>
+
+          <button [class.active]="section==='bodega'" (click)="go('bodega')">
+            ▥ <span>Bodega</span>
+          </button>
+
+          <button [class.active]="section==='movimientos'" (click)="go('movimientos')">
+            ⇄ <span>Movimientos</span>
+          </button>
+
+          <button [class.active]="section==='prestamos'" (click)="go('prestamos')">
+            ↗ <span>Préstamos</span>
+          </button>
+
+          <button [class.active]="section==='reportes'" (click)="go('reportes')">
+            ▧ <span>Reportes por año</span>
+          </button>
+
+          <div class="sidebar-bottom">
+            <small>Área de Informática</small>
+            <button (click)="logout()">
+              ↪ <span>Cerrar sesión</span>
+            </button>
+          </div>
+        </aside>
+
+        <main class="main">
+          <header class="topbar">
+            <div>
+              <small>ALCALDÍA MUNICIPAL DE DIRIAMBA / INVENTARIO</small>
+
+              <h2>
+                {{
+                  section==='dashboard' ? 'Panel principal' :
+                  section==='equipos' ? 'Inventario de equipos' :
+                  section==='consumibles' ? 'Consumibles' :
+                  section==='bodega' ? 'Bodega' :
+                  section==='movimientos' ? 'Movimientos' :
+                  section==='prestamos' ? 'Préstamos activos' :
+                  section==='reportes' ? 'Reportes e historial' :
+                  section==='equipo-form' ? 'Registrar equipo' :
+                  'Registrar consumible'
+                }}
+              </h2>
+            </div>
+
+            <div class="user-chip">
+              <span class="online"></span>
+              Sesión activa
+            </div>
+          </header>
+
+          @if (section === 'dashboard') {
+            <div class="welcome">
+              <div>
+                <h1>Control de inventario municipal</h1>
+                <p>
+                  Administración de equipos tecnológicos y consumibles
+                  de la Alcaldía de Diriamba.
+                </p>
+              </div>
+
+              <ion-button (click)="go('movimientos')">
+                ＋ Nuevo movimiento
+              </ion-button>
+            </div>
+
+            <div class="stats">
+              <div class="stat">
+                <span>Total de equipos</span>
+                <strong>{{equipos.length}}</strong>
+                <small>Registrados en inventario</small>
+              </div>
+
+              <div class="stat">
+                <span>En bodega</span>
+                <strong>{{bodega.length}}</strong>
+                <small>Disponibles / almacenados</small>
+              </div>
+
+              <div class="stat">
+                <span>Asignados</span>
+                <strong>{{asignados.length}}</strong>
+                <small>En las áreas municipales</small>
+              </div>
+
+              <div class="stat">
+                <span>Prestados</span>
+                <strong>{{prestados.length}}</strong>
+                <small>Con devolución pendiente</small>
+              </div>
+            </div>
+
+            <div class="grid-two">
+              <section class="panel">
+                <div class="panel-head">
+                  <h3>Últimos movimientos</h3>
+                  <a (click)="go('movimientos')">Ver todos</a>
+                </div>
+
+                @for (m of (movimientos$ | async)?.slice(0, 6); track m.id) {
+                  <div class="activity">
+                    <div class="activity-icon">⇄</div>
+
+                    <div>
+                      <b>{{m.tipo}}</b>
+                      <small>{{m.numero}} · {{m.fecha}}</small>
+                    </div>
+
+                    <span>{{m.equiposDetalle.length}} equipo(s)</span>
+                  </div>
+                } @empty {
+                  <p class="empty">
+                    Todavía no hay movimientos registrados.
+                  </p>
+                }
+              </section>
+
+              <section class="panel">
+                <div class="panel-head">
+                  <h3>Estado de equipos</h3>
+                  <a (click)="go('equipos')">Ver inventario</a>
+                </div>
+
+                @for (est of estados; track est) {
+                  <div class="bar-row">
+                    <span>{{est}}</span>
+
+                    <div class="bar">
+                      <i [style.width.%]="porcentajeEstado(est)"></i>
+                    </div>
+
+                    <b>{{cantidadEstado(est)}}</b>
+                  </div>
+                }
+              </section>
+            </div>
+          }
+
+          @if (section === 'equipos') {
+            <div class="toolbar">
+              <ion-searchbar
+                [(ngModel)]="search"
+                placeholder="Buscar por código, descripción, serie o área">
+              </ion-searchbar>
+
+              <ion-button (click)="equipoForm=emptyEquipo();editingEquipoId='';go('equipo-form')">
+                ＋ Agregar equipo
+              </ion-button>
+
+              <ion-button fill="outline" (click)="exportarInventario()">
+                PDF inventario
+              </ion-button>
+            </div>
+
+            <section class="panel table-panel">
+              <div class="panel-head">
+                <h3>
+                  Inventario general
+                  <small>{{filteredEquipos.length}} registros</small>
+                </h3>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>NO</th>
+                      <th>Código</th>
+                      <th>Descripción</th>
+                      <th>Marca</th>
+                      <th>Modelo</th>
+                      <th>Serie</th>
+                      <th>Color</th>
+                      <th>Año</th>
+                      <th>Estado</th>
+                      <th>Situación</th>
+                      <th>Área</th>
+                      <th>Observación</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    @for (e of filteredEquipos; track e.id; let i = $index) {
+                      <tr>
+                        <td>{{i + 1}}</td>
+                        <td><b>{{e.codigo}}</b></td>
+                        <td>{{e.descripcion}}</td>
+                        <td>{{e.marca}}</td>
+                        <td>{{e.modelo}}</td>
+                        <td>{{e.serie}}</td>
+                        <td>{{e.color}}</td>
+                        <td>{{e.anio}}</td>
+
+                        <td>
+                          <span class="pill" [class.bad]="e.estado==='Mal estado'">
+                            {{e.estado}}
+                          </span>
+                        </td>
+
+                        <td>{{e.situacion}}</td>
+                        <td>{{e.situacion==='Prestado' ? e.areaPrestamo : e.area}}</td>
+                        <td>{{e.observacion}}</td>
+
+                        <td>
+                          <ion-button size="small" fill="clear" (click)="editEquipo(e)">
+                            Editar
+                          </ion-button>
+
+                          <ion-button
+                            size="small"
+                            fill="clear"
+                            color="danger"
+                            (click)="deleteEquipo(e)">
+                            ×
+                          </ion-button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+
+          @if (section === 'equipo-form') {
+            <section class="panel form-panel">
+              <div class="panel-head">
+                <h3>{{editingEquipoId ? 'Editar equipo' : 'Nuevo equipo'}}</h3>
+                <a (click)="go('equipos')">← Volver</a>
+              </div>
+
+              <div class="form-grid">
+                <label>
+                  Código *
+                  <ion-input
+                    [(ngModel)]="equipoForm.codigo"
+                    placeholder="Ej. INF-001"
+                    fill="outline">
+                  </ion-input>
+                </label>
+
+                <label>
+                  Descripción *
+                  <ion-input
+                    [(ngModel)]="equipoForm.descripcion"
+                    placeholder="Computadora de escritorio"
+                    fill="outline">
+                  </ion-input>
+                </label>
+
+                <label>
+                  Marca
+                  <ion-input [(ngModel)]="equipoForm.marca" fill="outline"></ion-input>
+                </label>
+
+                <label>
+                  Modelo
+                  <ion-input [(ngModel)]="equipoForm.modelo" fill="outline"></ion-input>
+                </label>
+
+                <label>
+                  Serie
+                  <ion-input [(ngModel)]="equipoForm.serie" fill="outline"></ion-input>
+                </label>
+
+                <label>
+                  Color
+                  <ion-input [(ngModel)]="equipoForm.color" fill="outline"></ion-input>
+                </label>
+
+                <label>
+                  Año
+                  <ion-input type="number" [(ngModel)]="equipoForm.anio" fill="outline"></ion-input>
+                </label>
+
+                <label>
+                  Estado
+                  <ion-select [(ngModel)]="equipoForm.estado" fill="outline">
+                    @for (s of estados; track s) {
+                      <ion-select-option [value]="s">{{s}}</ion-select-option>
+                    }
+                  </ion-select>
+                </label>
+
+                <label>
+                  Ubicación / Área
+                  <ion-select [(ngModel)]="equipoForm.area" fill="outline">
+                    <ion-select-option value="Bodega">Bodega</ion-select-option>
+
+                    @for (a of areas; track a) {
+                      <ion-select-option [value]="a">{{a}}</ion-select-option>
+                    }
+                  </ion-select>
+                </label>
+
+                <label>
+                  Situación
+                  <ion-select [(ngModel)]="equipoForm.situacion" fill="outline">
+                    @for (s of situaciones; track s) {
+                      <ion-select-option [value]="s">{{s}}</ion-select-option>
+                    }
+                  </ion-select>
+                </label>
+
+                <label class="wide">
+                  Observación
+                  <ion-textarea
+                    [(ngModel)]="equipoForm.observacion"
+                    rows="3"
+                    fill="outline">
+                  </ion-textarea>
+                </label>
+              </div>
+
+              <div class="form-actions">
+                <ion-button fill="outline" (click)="go('equipos')">
+                  Cancelar
+                </ion-button>
+
+                <ion-button (click)="saveEquipo()">
+                  Guardar equipo
+                </ion-button>
+              </div>
+            </section>
+          }
+
+          @if (section === 'consumibles') {
+            <div class="toolbar">
+              <ion-searchbar
+                [(ngModel)]="search"
+                placeholder="Buscar tóner, tinta, cartucho...">
+              </ion-searchbar>
+
+              <ion-button (click)="consumibleForm=emptyConsumible();editingConsumibleId='';go('consumible-form')">
+                ＋ Nuevo consumible
+              </ion-button>
+            </div>
+
+            <section class="panel table-panel">
+              <div class="panel-head">
+                <h3>Catálogo y existencias</h3>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Consumible</th>
+                      <th>Categoría</th>
+                      <th>Marca</th>
+                      <th>Modelo compatible</th>
+                      <th>Existencia</th>
+                      <th>Unidad</th>
+                      <th>Mínimo</th>
+                      <th>Ubicación</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    @for (c of filteredConsumibles; track c.id) {
+                      <tr>
+                        <td><b>{{c.nombre}}</b></td>
+                        <td>{{c.categoria}}</td>
+                        <td>{{c.marca}}</td>
+                        <td>{{c.modeloCompatible}}</td>
+                        <td><b>{{c.existencia}}</b></td>
+                        <td>{{c.unidad}}</td>
+                        <td>{{c.minimo}}</td>
+                        <td>{{c.ubicacion}}</td>
+
+                        <td>
+                          <ion-button size="small" (click)="entrada(c)">
+                            ＋ Entrada
+                          </ion-button>
+
+                          <ion-button size="small" fill="outline" (click)="entregar(c)">
+                            Entregar
+                          </ion-button>
+
+                          <ion-button size="small" fill="clear" (click)="editConsumible(c)">
+                            Editar
+                          </ion-button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Historial de consumibles / entregas parciales</h3>
+              </div>
+
+              @for (m of (consumos$ | async); track m.id) {
+                <div class="activity">
+                  <div class="activity-icon">▤</div>
+
+                  <div>
+                    <b>{{m.consumibleNombre}} · {{m.tipo}}</b>
+                    <small>
+                      {{m.fecha}} · {{m.area}} · Lote {{m.loteId?.slice(0, 7)}}
+                    </small>
+                  </div>
+
+                  <span>{{m.cantidad}} {{m.unidad}}</span>
+                </div>
+              }
+            </section>
+          }
+
+          @if (section === 'consumible-form') {
+            <section class="panel form-panel">
+              <div class="panel-head">
+                <h3>{{editingConsumibleId ? 'Editar consumible' : 'Registrar consumible'}}</h3>
+                <a (click)="go('consumibles')">← Volver</a>
+              </div>
+
+              <div class="form-grid">
+                <label>
+                  Nombre *
+                  <ion-input
+                    [(ngModel)]="consumibleForm.nombre"
+                    placeholder="Tinta negra botella"
+                    fill="outline">
+                  </ion-input>
+                </label>
+
+                <label>
+                  Categoría
+                  <ion-select [(ngModel)]="consumibleForm.categoria" fill="outline">
+                    <ion-select-option>Tóner</ion-select-option>
+                    <ion-select-option>Tinta</ion-select-option>
+                    <ion-select-option>Cartucho</ion-select-option>
+                    <ion-select-option>Otro</ion-select-option>
+                  </ion-select>
+                </label>
+
+                <label>
+                  Marca
+                  <ion-input [(ngModel)]="consumibleForm.marca" fill="outline"></ion-input>
+                </label>
+
+                <label>
+                  Modelo compatible
+                  <ion-input [(ngModel)]="consumibleForm.modeloCompatible" fill="outline"></ion-input>
+                </label>
+
+                <label>
+                  Unidad de control
+                  <ion-select [(ngModel)]="consumibleForm.unidad" fill="outline">
+                    <ion-select-option>unidad</ion-select-option>
+                    <ion-select-option>botella</ion-select-option>
+                    <ion-select-option>ml</ion-select-option>
+                    <ion-select-option>gramos</ion-select-option>
+                    <ion-select-option>cartucho</ion-select-option>
+                  </ion-select>
+                </label>
+
+                <label>
+                  Existencia mínima
+                  <ion-input
+                    type="number"
+                    [(ngModel)]="consumibleForm.minimo"
+                    fill="outline">
+                  </ion-input>
+                </label>
+
+                <label>
+                  Ubicación
+                  <ion-input [(ngModel)]="consumibleForm.ubicacion" fill="outline"></ion-input>
+                </label>
+
+                <label class="wide">
+                  Observación
+                  <ion-textarea
+                    [(ngModel)]="consumibleForm.observacion"
+                    fill="outline">
+                  </ion-textarea>
+                </label>
+              </div>
+
+              <p class="hint">
+                Las existencias se aumentan mediante «Entrada» y disminuyen
+                mediante «Entregar». Cada entrada crea un lote independiente
+                para controlar remanentes.
+              </p>
+
+              <div class="form-actions">
+                <ion-button fill="outline" (click)="go('consumibles')">
+                  Cancelar
+                </ion-button>
+
+                <ion-button (click)="saveConsumible()">
+                  Guardar
+                </ion-button>
+              </div>
+            </section>
+          }
+
+          @if (section === 'bodega') {
+            <div class="stats compact">
+              <div class="stat">
+                <span>Equipos en bodega</span>
+                <strong>{{bodega.length}}</strong>
+              </div>
+
+              <div class="stat">
+                <span>En mal estado</span>
+                <strong>{{equiposMalEstadoBodega}}</strong>
+              </div>
+
+              <div class="stat">
+                <span>Consumibles almacenados</span>
+                <strong>{{consumibles.length}}</strong>
+              </div>
+            </div>
+
+            <section class="panel table-panel">
+              <div class="panel-head">
+                <h3>Equipos almacenados en bodega</h3>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Código</th>
+                      <th>Descripción</th>
+                      <th>Marca</th>
+                      <th>Serie</th>
+                      <th>Estado</th>
+                      <th>Observación</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    @for (e of bodega; track e.id) {
+                      <tr>
+                        <td>{{e.codigo}}</td>
+                        <td>{{e.descripcion}}</td>
+                        <td>{{e.marca}}</td>
+                        <td>{{e.serie}}</td>
+                        <td>{{e.estado}}</td>
+                        <td>{{e.observacion}}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Lotes de consumibles y remanentes</h3>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Consumible</th>
+                      <th>Fecha ingreso</th>
+                      <th>Cantidad inicial</th>
+                      <th>Disponible</th>
+                      <th>Unidad</th>
+                      <th>Referencia</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    @for (l of lotes; track l.id) {
+                      <tr>
+                        <td>{{l.consumibleNombre}}</td>
+                        <td>{{l.fechaIngreso}}</td>
+                        <td>{{l.cantidadInicial}}</td>
+                        <td><b>{{l.cantidadDisponible}}</b></td>
+                        <td>{{l.unidad}}</td>
+                        <td>{{l.referencia}}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+
+          @if (section === 'movimientos') {
+            <section class="panel form-panel">
+              <div class="panel-head">
+                <h3>Registrar movimiento de equipos</h3>
+              </div>
+
+              <div class="form-grid">
+                <label>
+                  Tipo de movimiento
+                  <ion-select [(ngModel)]="movimientoForm.tipo" fill="outline">
+                    @for (t of tipos; track t) {
+                      <ion-select-option [value]="t">{{t}}</ion-select-option>
+                    }
+                  </ion-select>
+                </label>
+
+                <label>
+                  Fecha
+                  <ion-input
+                    type="date"
+                    [(ngModel)]="movimientoForm.fecha"
+                    fill="outline">
+                  </ion-input>
+                </label>
+
+                <label>
+                  Área destino
+                  <ion-select [(ngModel)]="movimientoForm.areaDestino" fill="outline">
+                    <ion-select-option value="Bodega">Bodega</ion-select-option>
+
+                    @for (a of areas; track a) {
+                      <ion-select-option [value]="a">{{a}}</ion-select-option>
+                    }
+                  </ion-select>
+                </label>
+
+                <label>
+                  Responsable que entrega
+                  <ion-input
+                    [(ngModel)]="movimientoForm.responsableEntrega"
+                    fill="outline">
+                  </ion-input>
+                </label>
+
+                <label>
+                  Responsable que recibe
+                  <ion-input
+                    [(ngModel)]="movimientoForm.responsableRecibe"
+                    fill="outline">
+                  </ion-input>
+                </label>
+
+                @if (movimientoForm.tipo === 'Préstamo') {
+                  <label>
+                    Fecha prevista de devolución
+                    <ion-input
+                      type="date"
+                      [(ngModel)]="movimientoForm.fechaDevolucionPrevista"
+                      fill="outline">
+                    </ion-input>
+                  </label>
+                }
+
+                <label class="wide">
+                  Observaciones
+                  <ion-textarea
+                    [(ngModel)]="movimientoForm.observacion"
+                    fill="outline">
+                  </ion-textarea>
+                </label>
+              </div>
+
+              <h3 class="subheading">Seleccionar equipos</h3>
+
+              <ion-searchbar
+                [(ngModel)]="search"
+                placeholder="Filtrar equipos disponibles">
+              </ion-searchbar>
+
+              <div class="select-equipment">
+                @for (e of filteredEquipos; track e.id) {
+                  <label class="check-row">
+                    <ion-checkbox
+                      [checked]="selectedEquipoIds.includes(e.id!)"
+                      (ionChange)="toggleEquipo(e.id!, !!$event.detail.checked)">
+                    </ion-checkbox>
+
+                    <span>
+                      <b>{{e.codigo}} · {{e.descripcion}}</b>
+                      <small>{{e.estado}} · {{e.situacion}} · {{e.area}}</small>
+                    </span>
+                  </label>
+                }
+              </div>
+
+              <div class="form-actions">
+                <span>{{selectedEquipoIds.length}} equipo(s) seleccionado(s)</span>
+
+                <ion-button (click)="saveMovimiento()">
+                  Registrar y generar documento PDF
+                </ion-button>
+              </div>
+            </section>
+
+            <section class="panel table-panel">
+              <div class="panel-head">
+                <h3>Historial de movimientos</h3>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Número</th>
+                      <th>Fecha</th>
+                      <th>Tipo</th>
+                      <th>Equipos</th>
+                      <th>Área destino</th>
+                      <th>Documento</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    @for (m of movimientos; track m.id) {
+                      <tr>
+                        <td>{{m.numero}}</td>
+                        <td>{{m.fecha}}</td>
+                        <td>{{m.tipo}}</td>
+                        <td>{{m.equiposDetalle.length}}</td>
+                        <td>{{m.areaDestino}}</td>
+                        <td>{{m.documentoTipo}}</td>
+                        <td>
+                          <ion-button
+                            size="small"
+                            fill="clear"
+                            (click)="descargarMovimiento(m)">
+                            Descargar PDF
+                          </ion-button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+
+          @if (section === 'prestamos') {
+            <section class="panel table-panel">
+              <div class="panel-head">
+                <h3>Equipos actualmente prestados</h3>
+                <span class="pill">{{prestados.length}} pendientes</span>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Código</th>
+                      <th>Equipo</th>
+                      <th>Área prestada</th>
+                      <th>Fecha préstamo</th>
+                      <th>Devolución prevista</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    @for (e of prestados; track e.id) {
+                      <tr>
+                        <td>{{e.codigo}}</td>
+                        <td>{{e.descripcion}}</td>
+                        <td>{{e.areaPrestamo}}</td>
+                        <td>{{e.fechaPrestamo}}</td>
+                        <td>{{e.fechaDevolucionPrevista || 'Sin fecha'}}</td>
+
+                        <td>
+                          @if (obtenerPrestamo(e); as prestamo) {
+                            <ion-button
+                              size="small"
+                              (click)="registrarDevolucion(prestamo)">
+                              Registrar devolución
+                            </ion-button>
+                          } @else {
+                            <span class="empty">Sin movimiento asociado</span>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+
+          @if (section === 'reportes') {
+            <div class="toolbar">
+              <label class="year-select">
+                Año de consulta
+                <ion-input
+                  type="number"
+                  [(ngModel)]="year"
+                  fill="outline">
+                </ion-input>
+              </label>
+
+              <ion-button fill="outline" (click)="exportarInventario()">
+                Exportar inventario PDF
+              </ion-button>
+            </div>
+
+            <div class="stats">
+              <div class="stat">
+                <span>Movimientos del año</span>
+                <strong>{{movimientosAnio.length}}</strong>
+              </div>
+
+              <div class="stat">
+                <span>Préstamos</span>
+                <strong>{{prestamosDelAnio}}</strong>
+              </div>
+
+              <div class="stat">
+                <span>Asignaciones</span>
+                <strong>{{asignacionesDelAnio}}</strong>
+              </div>
+
+              <div class="stat">
+                <span>Salidas / bajas</span>
+                <strong>{{salidasBajasDelAnio}}</strong>
+              </div>
+            </div>
+
+            <section class="panel table-panel">
+              <div class="panel-head">
+                <h3>Historial de movimientos · {{year}}</h3>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Fecha</th>
+                      <th>Número</th>
+                      <th>Movimiento</th>
+                      <th>Detalle de equipos</th>
+                      <th>Área destino</th>
+                      <th>Recibe</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    @for (m of movimientosAnio; track m.id) {
+                      <tr>
+                        <td>{{m.fecha}}</td>
+                        <td>{{m.numero}}</td>
+                        <td>{{m.tipo}}</td>
+                        <td>{{m.equiposDetalle.join(', ')}}</td>
+                        <td>{{m.areaDestino}}</td>
+                        <td>{{m.responsableRecibe}}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+        </main>
+      </div>
+    }
+  </ion-content>
+</ion-app>
