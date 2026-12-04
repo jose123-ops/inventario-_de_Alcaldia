@@ -1,8 +1,19 @@
-
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { IonicModule, AlertController, ToastController } from '@ionic/angular';
+import {
+  AlertController,
+  ToastController,
+  IonApp,
+  IonContent,
+  IonItem,
+  IonInput,
+  IonButton,
+  IonSearchbar,
+  IonSelect,
+  IonSelectOption,
+  IonTextarea,
+  IonCheckbox, IonIcon } from '@ionic/angular/standalone';
 import { Observable } from 'rxjs';
 import { DataService } from './data.service';
 import {
@@ -20,7 +31,21 @@ import autoTable from 'jspdf-autotable';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [IonicModule, CommonModule, FormsModule, DatePipe],
+imports: [IonIcon, 
+  CommonModule,
+  FormsModule,
+  DatePipe,
+  IonApp,
+  IonContent,
+  IonItem,
+  IonInput,
+  IonButton,
+  IonSearchbar,
+  IonSelect,
+  IonSelectOption,
+  IonTextarea,
+  IonCheckbox
+],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
 })
@@ -31,6 +56,7 @@ export class AppComponent implements OnInit {
 
   areas = AREAS;
   section = 'dashboard';
+  menuOpen = false;
 
   equipos$!: Observable<Equipo[]>;
   consumibles$!: Observable<Consumible[]>;
@@ -89,21 +115,46 @@ export class AppComponent implements OnInit {
     'Préstamo',
     'Devolución',
     'Salida',
+    'Traslado',
     'Traslado a bodega',
     'Baja'
   ];
 
+  // No ejecutar consultas antes de autenticar al usuario.
   ngOnInit(): void {
+    // La carga se realiza después del inicio de sesión.
+  }
+
+  /**
+   * Carga la información de Firestore.
+   * Este método solamente se ejecuta después de iniciar sesión.
+   */
+  private cargarDatos(): void {
     this.equipos$ = this.data.equipos();
     this.consumibles$ = this.data.consumibles();
     this.lotes$ = this.data.lotes();
     this.movimientos$ = this.data.movimientos();
     this.consumos$ = this.data.consumos();
 
-    this.equipos$.subscribe(x => this.equipos = x);
-    this.consumibles$.subscribe(x => this.consumibles = x);
-    this.lotes$.subscribe(x => this.lotes = x);
-    this.movimientos$.subscribe(x => this.movimientos = x);
+    this.equipos$.subscribe({
+      next: x => this.equipos = x,
+      error: e => console.error('Error cargando equipos:', e)
+    });
+
+    this.consumibles$.subscribe({
+      next: x => this.consumibles = x,
+      error: e => console.error('Error cargando consumibles:', e)
+    });
+
+    this.lotes$.subscribe({
+      next: x => this.lotes = x,
+      error: e => console.error('Error cargando lotes:', e)
+    });
+
+    this.movimientos$.subscribe({
+      next: x => this.movimientos = x,
+      error: e => console.error('Error cargando movimientos:', e)
+    });
   }
 
   today(): string {
@@ -263,6 +314,15 @@ export class AppComponent implements OnInit {
   go(section: string): void {
     this.section = section;
     this.search = '';
+    this.closeMenu();
+  }
+
+  toggleMenu(): void {
+    this.menuOpen = !this.menuOpen;
+  }
+
+  closeMenu(): void {
+    this.menuOpen = false;
   }
 
   async notify(message: string): Promise<void> {
@@ -275,20 +335,54 @@ export class AppComponent implements OnInit {
     await t.present();
   }
 
+  // Inicio de sesión
   async login(): Promise<void> {
     try {
+      console.log('Intentando iniciar sesión...');
+
       await this.data.login(this.email, this.password);
+
+      console.log('Autenticación completada correctamente');
+
+      // Primero se cargan los datos después de autenticar.
+      this.cargarDatos();
+
       this.logged = true;
+      this.password = '';
+
     } catch (e: any) {
+      console.error('Error al iniciar sesión:', e);
+
+      this.logged = false;
+
       await this.notify(
         e.message || 'No se pudo iniciar sesión'
       );
     }
   }
 
+  // Cerrar sesión
   async logout(): Promise<void> {
-    await this.data.logout();
-    this.logged = false;
+    try {
+      await this.data.logout();
+
+      this.logged = false;
+
+      this.equipos = [];
+      this.consumibles = [];
+      this.lotes = [];
+      this.movimientos = [];
+
+      this.search = '';
+      this.password = '';
+
+      this.section = 'dashboard';
+      this.closeMenu();
+
+    } catch (e: any) {
+      console.error('Error al cerrar sesión:', e);
+      await this.notify(e.message || 'No se pudo cerrar sesión');
+    }
   }
 
   async saveEquipo(): Promise<void> {
@@ -552,7 +646,7 @@ export class AppComponent implements OnInit {
     }
 
     if (
-      ['Préstamo', 'Asignación'].includes(
+      ['Préstamo', 'Asignación', 'Traslado'].includes(
         this.movimientoForm.tipo
       ) &&
       !this.movimientoForm.areaDestino
@@ -573,13 +667,17 @@ export class AppComponent implements OnInit {
       equiposDetalle: chosen.map(
         e => `${e.codigo} - ${e.descripcion} (${e.serie})`
       ),
-      areaOrigen: chosen[0]?.area || 'Bodega',
+      areaOrigen: this.movimientoForm.tipo === 'Traslado'
+        ? this.movimientoForm.areaOrigen
+        : chosen[0]?.area || 'Bodega',
       documentoTipo:
         this.movimientoForm.tipo === 'Préstamo'
           ? 'Acta de préstamo'
           : this.movimientoForm.tipo === 'Asignación'
             ? 'Acta de entrega'
-            : 'Carta de salida'
+            : this.movimientoForm.tipo === 'Traslado'
+              ? 'Acta de traslado'
+              : 'Carta de salida'
     };
 
     try {
@@ -745,5 +843,46 @@ export class AppComponent implements OnInit {
     });
 
     await a.present();
+  }
+
+  abrirTraslado(e: Equipo): void {
+    if (!e.id) {
+      void this.notify('No se pudo identificar el equipo.');
+      return;
+    }
+
+    if (e.situacion === 'Prestado') {
+      void this.notify(
+        'Primero debes registrar la devolución del equipo.'
+      );
+      return;
+    }
+
+    if (e.situacion === 'Baja') {
+      void this.notify(
+        'No se puede trasladar un equipo dado de baja.'
+      );
+      return;
+    }
+
+    const areaOrigen = e.area || 'Bodega';
+
+    this.movimientoForm = {
+      ...this.emptyMovimiento(),
+      tipo: 'Traslado',
+      fecha: this.today(),
+      areaOrigen,
+      areaDestino: '',
+      responsableEntrega: '',
+      responsableRecibe: '',
+      observacion: '',
+      documentoTipo: 'Acta de traslado'
+    };
+
+    // Selecciona automáticamente únicamente el equipo elegido.
+    this.selectedEquipoIds = [e.id];
+    this.search = '';
+    this.section = 'movimientos';
+    this.closeMenu();
   }
 }

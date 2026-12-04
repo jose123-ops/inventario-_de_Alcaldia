@@ -1,6 +1,15 @@
 export type EstadoEquipo = 'Nuevo' | 'Usado' | 'Bueno' | 'Mal estado';
 export type SituacionEquipo = 'Bodega' | 'Asignado' | 'Prestado' | 'Baja';
-export type TipoMovimiento = 'Ingreso' | 'Asignación' | 'Préstamo' | 'Devolución' | 'Salida' | 'Traslado a bodega' | 'Baja';
+export type TipoMovimiento =
+  | 'Ingreso'
+  | 'Asignación'
+  | 'Préstamo'
+  | 'Devolución'
+  | 'Salida'
+  | 'Traslado'
+  | 'Traslado a bodega'
+  | 'Baja';
+
 export interface Equipo {
   id?: string; no?: number; codigo: string; descripcion: string; marca: string; modelo: string;
   serie: string; color: string; anio: number; estado: EstadoEquipo; area: string;
